@@ -5,6 +5,7 @@ pub mod codex;
 mod error;
 pub mod hermes;
 pub mod omp;
+pub mod opencode;
 mod otel;
 pub mod pi;
 pub mod protocol;
@@ -19,6 +20,7 @@ pub mod wire;
 
 pub use error::{HarnessServerError, Result};
 pub use hermes::run_hermes_blocks_server;
+pub use opencode::run_opencode_bridge;
 pub use otel::flush_telemetry;
 pub use server::{run_blocks_server, run_harness_server, server_for};
 pub use traits::{

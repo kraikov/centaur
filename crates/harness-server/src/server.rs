@@ -23,6 +23,7 @@ use crate::amp::AmpHarness;
 use crate::claude::ClaudeCodeHarness;
 use crate::codex::CodexHarnessServer;
 use crate::omp::OmpHarness;
+use crate::opencode::OpenCodeHarness;
 use crate::otel::{TraceContext, TurnStatus as TelemetryTurnStatus, TurnTelemetry};
 use crate::pi::PiHarness;
 use crate::protocol::{
@@ -48,6 +49,7 @@ pub fn server_for(kind: HarnessKind) -> Box<dyn AppServerRuntime> {
         HarnessKind::Amp => Box::new(AppServerNormalizer::new(AmpHarness)),
         HarnessKind::Pi => Box::new(AppServerNormalizer::new(PiHarness)),
         HarnessKind::Omp => Box::new(AppServerNormalizer::new(OmpHarness)),
+        HarnessKind::OpenCode => Box::new(AppServerNormalizer::new(OpenCodeHarness)),
     }
 }
 
@@ -62,6 +64,7 @@ pub fn run_blocks_server(kind: HarnessKind) -> Result<()> {
         HarnessKind::Amp => run_blocks_app_server(&AmpHarness),
         HarnessKind::Pi => run_blocks_app_server(&PiHarness),
         HarnessKind::Omp => run_blocks_app_server(&OmpHarness),
+        HarnessKind::OpenCode => run_blocks_app_server(&OpenCodeHarness),
     }
 }
 
@@ -1112,8 +1115,23 @@ fn apply_resume_overrides(state: &mut ThreadState, params: &ThreadResumeParams) 
     Ok(())
 }
 
+/// Stops the native turn: in-band when the harness has an interrupt command
+/// (`graceful`) and takes it, leaving the process up for the next turn, and by
+/// killing the process otherwise.
+fn interrupt_process(process: &mut HarnessChild, graceful: Option<&[u8]>) -> Result<()> {
+    if let Some(command) = graceful
+        && process.stdin.write_all(command).is_ok()
+        && process.stdin.flush().is_ok()
+    {
+        return Ok(());
+    }
+    process.kill_and_wait()?;
+    Ok(())
+}
+
 fn handle_active_turn_request<W: Write>(
     process: &mut HarnessChild,
+    graceful_interrupt: Option<&[u8]>,
     normalizer: &mut CodexTurnNormalizer,
     request: ActiveTurnRequest,
     stdout: &mut W,
@@ -1121,7 +1139,7 @@ fn handle_active_turn_request<W: Write>(
     let request = match request {
         ActiveTurnRequest::JsonRpc(request) => request,
         ActiveTurnRequest::BlocksInterrupt => {
-            process.kill_and_wait()?;
+            interrupt_process(process, graceful_interrupt)?;
             return Ok(ActiveTurnAction::Interrupted);
         }
         ActiveTurnRequest::BlocksSteer(BlocksCommand::User {
@@ -1198,7 +1216,7 @@ fn handle_active_turn_request<W: Write>(
                 )?;
                 return Ok(ActiveTurnAction::Continue);
             }
-            process.kill_and_wait()?;
+            interrupt_process(process, graceful_interrupt)?;
             write_response(stdout, request.id, &TurnInterruptResponse {})?;
             Ok(ActiveTurnAction::Interrupted)
         }
@@ -1259,7 +1277,11 @@ fn run_normalized_turn<H: HarnessServer, W: Write>(
         Ok(None) => telemetry.finish(TelemetryTurnStatus::Completed),
         Err(HarnessServerError::TurnInterrupted { .. }) => {
             telemetry.finish(TelemetryTurnStatus::Cancelled);
-            state.process = None;
+            // A process interrupted in-band stays up; one that was killed
+            // instead is found exited and replaced by the next turn.
+            if harness.stdin_for_interrupt().is_none() {
+                state.process = None;
+            }
             finish_turn_interrupted(state, normalizer, stdout)?;
         }
         Err(error) => {
@@ -1569,10 +1591,19 @@ fn drain_turn_steers<H: HarnessServer, W: Write>(
             .process
             .as_mut()
             .ok_or(HarnessServerError::HarnessStdinUnavailable)?;
-        match handle_active_turn_request(process, normalizer, request, stdout)? {
+        let graceful_interrupt = harness.stdin_for_interrupt();
+        match handle_active_turn_request(
+            process,
+            graceful_interrupt.as_deref(),
+            normalizer,
+            request,
+            stdout,
+        )? {
             ActiveTurnAction::Continue => {}
             ActiveTurnAction::Interrupted => {
-                state.process = None;
+                if graceful_interrupt.is_none() {
+                    state.process = None;
+                }
                 return Err(HarnessServerError::TurnInterrupted {
                     kind: harness.kind(),
                 });

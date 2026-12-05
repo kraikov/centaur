@@ -4658,6 +4658,7 @@ fn harness_server_subcommand(harness: &HarnessType) -> &'static str {
         HarnessType::Hermes => "hermes",
         HarnessType::Pi => "pi",
         HarnessType::Omp => "omp",
+        HarnessType::OpenCode => "opencode",
     }
 }
 
@@ -8809,6 +8810,7 @@ mod tests {
             HarnessType::Hermes,
             HarnessType::Pi,
             HarnessType::Omp,
+            HarnessType::OpenCode,
         ] {
             harness_admission(&harness, None).unwrap();
         }
@@ -10032,12 +10034,14 @@ mod tests {
         let amp_spec = workload.spec(&thread_key, &HarnessType::Amp, None);
         let pi_spec = workload.spec(&thread_key, &HarnessType::Pi, None);
         let omp_spec = workload.spec(&thread_key, &HarnessType::Omp, None);
+        let opencode_spec = workload.spec(&thread_key, &HarnessType::OpenCode, None);
 
         assert_eq!(codex_spec.args, vec!["harness-server", "codex"]);
         assert_eq!(claude_spec.args, vec!["harness-server", "claude-code"]);
         assert_eq!(amp_spec.args, vec!["harness-server", "amp"]);
         assert_eq!(pi_spec.args, vec!["harness-server", "pi"]);
         assert_eq!(omp_spec.args, vec!["harness-server", "omp"]);
+        assert_eq!(opencode_spec.args, vec!["harness-server", "opencode"]);
         // The image entrypoint must be preserved: only CMD is overridden.
         assert_eq!(codex_spec.command, None);
     }

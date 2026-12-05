@@ -387,6 +387,7 @@ pub enum HarnessType {
     Hermes,
     Pi,
     Omp,
+    OpenCode,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, AsRefStr, Display, EnumString)]
@@ -900,6 +901,10 @@ mod tests {
             HarnessType::ClaudeCode
         );
         assert_eq!(HarnessType::from_str("pi").unwrap(), HarnessType::Pi);
+        assert_eq!(
+            HarnessType::from_str("opencode").unwrap(),
+            HarnessType::OpenCode
+        );
     }
 
     #[test]

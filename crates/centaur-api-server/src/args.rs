@@ -2914,10 +2914,12 @@ impl IronProxyHarnessArgs {
     fn fragment(&self) -> Result<ProxyFragment, ServerError> {
         let engine = harness_fragment_engine_name(&self.engine);
         let auth_mode = self.resolved_auth_mode();
-        // Pi and OMP read placeholder API keys from the environment; they have
-        // no subscription (access_token) credential path.
-        if matches!(self.engine, HarnessType::Pi | HarnessType::Omp)
-            && auth_mode.replace('-', "_") != "api_key"
+        // Pi, OMP, and OpenCode read placeholder API keys from the environment;
+        // they have no subscription (access_token) credential path.
+        if matches!(
+            self.engine,
+            HarnessType::Pi | HarnessType::Omp | HarnessType::OpenCode
+        ) && auth_mode.replace('-', "_") != "api_key"
         {
             let engine = &self.engine;
             return Err(ServerError::UnsupportedConfig(format!(
@@ -2993,6 +2995,10 @@ fn harness_fragment_engine_name(engine: &HarnessType) -> &'static str {
         HarnessType::Hermes => "hermes",
         // Pi and OMP default to Anthropic when its key is present.
         HarnessType::Pi | HarnessType::Omp => "claude-code",
+        // OpenCode's providers come from its own config file, which has no
+        // fragment of its own; as the configured engine it registers the
+        // Anthropic one, like Pi.
+        HarnessType::OpenCode => "claude-code",
     }
 }
 
@@ -3008,7 +3014,7 @@ fn merge_fragment(target: &mut ProxyFragment, source: ProxyFragment) {
 fn harness_auth_mode_env(engine: &HarnessType) -> Option<String> {
     match engine {
         HarnessType::Codex | HarnessType::Nanocode => env::var("CODEX_AUTH_MODE").ok(),
-        HarnessType::ClaudeCode | HarnessType::Pi | HarnessType::Omp => {
+        HarnessType::ClaudeCode | HarnessType::Pi | HarnessType::Omp | HarnessType::OpenCode => {
             env::var("CLAUDE_CODE_AUTH_MODE").ok()
         }
         HarnessType::Amp => None,
@@ -4836,7 +4842,7 @@ mod tests {
     fn pi_uses_anthropic_api_key_placeholder_and_rejects_access_token() {
         let _guard = ENV_LOCK.lock().unwrap();
         let _env = EnvGuard::set(&[("CLAUDE_CODE_AUTH_MODE", "api_key")]);
-        for engine in [HarnessType::Pi, HarnessType::Omp] {
+        for engine in [HarnessType::Pi, HarnessType::Omp, HarnessType::OpenCode] {
             let pi = |auth_mode: Option<&str>| IronProxyHarnessArgs {
                 engine: engine.clone(),
                 auth_mode: auth_mode.map(str::to_owned),

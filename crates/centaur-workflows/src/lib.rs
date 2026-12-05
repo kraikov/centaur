@@ -4365,6 +4365,10 @@ mod tests {
         };
         assert_eq!(task("nanocodex").unwrap().harness_type, HarnessType::Codex);
         assert_eq!(task("pi").unwrap().harness_type, HarnessType::Pi);
+        assert_eq!(
+            task("opencode").unwrap().harness_type,
+            HarnessType::OpenCode
+        );
         assert!(task("unknown").is_err());
     }
 

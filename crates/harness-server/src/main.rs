@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use clap::{Parser, Subcommand, ValueEnum};
 use harness_server::{
     HarnessKind, Result, run_blocks_server, run_harness_server, run_hermes_blocks_server,
+    run_opencode_bridge,
 };
 
 #[derive(Debug, Parser)]
@@ -29,6 +30,18 @@ enum CliCommand {
     Pi(HarnessCommand),
     /// Drive OMP's long-lived RPC mode with native session continuation.
     Omp(HarnessCommand),
+    /// Drive OpenCode's HTTP API through a local `opencode serve`.
+    #[command(name = "opencode")]
+    OpenCode(HarnessCommand),
+    /// The OpenCode harness's own child process: owns `opencode serve` and
+    /// bridges its HTTP API to stdio.
+    #[command(name = "opencode-bridge", hide = true)]
+    OpenCodeBridge {
+        #[arg(long)]
+        session_id: String,
+        #[arg(long)]
+        model: Option<String>,
+    },
 }
 
 #[derive(Debug, Parser)]
@@ -63,6 +76,8 @@ fn run() -> Result<()> {
         CliCommand::Pi(command) => run_mode(HarnessKind::Pi, command.mode),
         CliCommand::Hermes => run_hermes_blocks_server(),
         CliCommand::Omp(command) => run_mode(HarnessKind::Omp, command.mode),
+        CliCommand::OpenCode(command) => run_mode(HarnessKind::OpenCode, command.mode),
+        CliCommand::OpenCodeBridge { session_id, model } => run_opencode_bridge(session_id, model),
     }
 }
 

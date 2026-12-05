@@ -9,7 +9,7 @@ export const workflowKeys = createQueryKeys("workflows");
 
 export type DeliveryMode = "dm" | "channel";
 export type SchedulePreset = "manual" | "daily" | "weekdays" | "mondays" | "fridays" | "custom";
-export type HarnessType = "codex" | "amp" | "claudecode" | "nanocode" | "hermes" | "pi" | "omp";
+export type HarnessType = "codex" | "amp" | "claudecode" | "nanocode" | "hermes" | "pi" | "omp" | "opencode";
 export type ReasoningLevel = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "ultra";
 
 export interface ScheduledTask {

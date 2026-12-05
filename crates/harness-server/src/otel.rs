@@ -1173,6 +1173,7 @@ pub(crate) fn harness_name(kind: HarnessKind) -> &'static str {
         HarnessKind::Amp => "amp",
         HarnessKind::Pi => "pi",
         HarnessKind::Omp => "omp",
+        HarnessKind::OpenCode => "opencode",
     }
 }
 

@@ -35,7 +35,7 @@ export const SCHEDULE_PRESET_OPTIONS: { value: SchedulePreset; label: string }[]
 
 // Select items cannot be empty, so the form keeps "default" for "no override".
 const DEFAULT_SELECT = "default";
-const HARNESS_TYPES: HarnessType[] = ["codex", "claudecode", "amp", "nanocode", "hermes", "pi", "omp"];
+const HARNESS_TYPES: HarnessType[] = ["codex", "claudecode", "amp", "nanocode", "hermes", "pi", "omp", "opencode"];
 const HARNESS_LABELS: Record<HarnessType, string> = {
   codex: "Codex",
   claudecode: "Claude Code",
@@ -44,6 +44,7 @@ const HARNESS_LABELS: Record<HarnessType, string> = {
   hermes: "Hermes",
   pi: "Pi",
   omp: "OMP",
+  opencode: "OpenCode",
 };
 export const HARNESS_OPTIONS: { value: HarnessType | typeof DEFAULT_SELECT; label: string }[] = [
   { value: DEFAULT_SELECT, label: "Default" },

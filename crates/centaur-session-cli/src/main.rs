@@ -588,6 +588,8 @@ enum HarnessTypeArg {
     Hermes,
     Pi,
     Omp,
+    #[value(name = "opencode")]
+    OpenCode,
 }
 
 impl From<HarnessTypeArg> for HarnessType {
@@ -600,6 +602,7 @@ impl From<HarnessTypeArg> for HarnessType {
             HarnessTypeArg::Hermes => Self::Hermes,
             HarnessTypeArg::Pi => Self::Pi,
             HarnessTypeArg::Omp => Self::Omp,
+            HarnessTypeArg::OpenCode => Self::OpenCode,
         }
     }
 }

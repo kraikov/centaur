@@ -54,7 +54,7 @@ const NAME_TAKEN: &str = "has already been taken";
 const TIMEZONE_INVALID: &str = "must be an IANA timezone name";
 /// The harness wire values accepted by `ctx.agent_turn`
 /// (`centaur_session_core::HarnessType`).
-const HARNESS_TYPES: [&str; 7] = [
+const HARNESS_TYPES: [&str; 8] = [
     "codex",
     "amp",
     "claudecode",
@@ -62,6 +62,7 @@ const HARNESS_TYPES: [&str; 7] = [
     "hermes",
     "pi",
     "omp",
+    "opencode",
 ];
 /// The canonical reasoning levels of Slack's `-rsn` flag
 /// (services/slackbotv2/src/overrides.ts).
@@ -1669,6 +1670,7 @@ pub fn engine_label(harness_type: Option<&str>) -> Option<String> {
         "amp" => "Amp",
         "pi" => "Pi",
         "omp" => "OMP",
+        "opencode" => "OpenCode",
         other => {
             let cleaned = other.replace(['_', '-'], " ");
             let words: Vec<String> = cleaned

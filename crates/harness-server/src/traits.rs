@@ -17,6 +17,7 @@ pub enum HarnessKind {
     Amp,
     Pi,
     Omp,
+    OpenCode,
 }
 
 pub struct ThreadState {
@@ -115,6 +116,12 @@ pub trait HarnessServer {
     /// input; `None` restores the configured default.
     fn stdin_for_reasoning_effort(&self, _effort: Option<&str>) -> Result<Vec<u8>> {
         Ok(Vec::new())
+    }
+    /// Stdin that asks the running process to stop its native turn and stay
+    /// up for the next one. `None` (the default) kills the process instead,
+    /// and the next turn starts a new one.
+    fn stdin_for_interrupt(&self) -> Option<Vec<u8>> {
+        None
     }
     fn parse_stdout_line(&self, line: &str) -> Result<Self::Event>;
     fn normalize_events(
